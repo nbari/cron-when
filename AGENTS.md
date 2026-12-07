@@ -91,8 +91,10 @@ should update the commands, paths, and security assumptions to match their code.
 ## Releases
 
 - For a new version, use `just bump`, `just bump-minor`, or `just bump-major`
-  on `sandbox`. The recipe runs `just test`, changes the version, runs
-  `cargo update`, and reruns `just test` before creating a signed local commit.
+  on a clean `sandbox`. Record pending notes under `## Unreleased` in
+  `CHANGELOG.md`. The recipe tests the checkout, prepares the version, lockfile,
+  and dated changelog in a temporary worktree, and tests the candidate before
+  creating a signed local commit.
   Choose the next patch, minor, or major version from the highest stable tag.
 - Wait for `CI OK` on `sandbox` and fast-forward `develop` to the tested SHA.
   Wait for `develop`'s own `CI OK` on that SHA. Run `just release` only when

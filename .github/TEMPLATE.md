@@ -34,7 +34,8 @@ values to adapt by hand are listed below and, for the release flow, in
   contact and response times with your own)
 
 The operator runs `just release` from `.justfile`. The bump recipes are imported
-from `.justfiles/release.just` and the GitHub helpers live under `.github/scripts`.
+from `.justfiles/release.just`. The bump and the release workflow share
+`.github/scripts/changelog.sh` to date and publish the same notes.
 
 ## How to Use as Template
 
@@ -43,11 +44,13 @@ from `.justfiles/release.just` and the GitHub helpers live under `.github/script
 ```bash
 cp -r .github /path/to/new-project/
 cp -r .devcontainer /path/to/new-project/
-cp -r scripts /path/to/new-project/   # the integration-test helpers
+cp -r scripts /path/to/new-project/   # integration and release regression tests
 cp .justfile deny.toml RELEASING.md /path/to/new-project/
 cp -r .justfiles /path/to/new-project/
 cp .sops.yaml.example /path/to/new-project/
 ```
+
+Track the adopting project’s own `CHANGELOG.md`. See the [changelog hook and release setup](../RELEASING.md#adopting-this-flow-in-another-project).
 
 Update these project-specific values after copying:
 

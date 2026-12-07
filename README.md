@@ -611,8 +611,9 @@ cargo run -- "*/5 * * * *"
 
 ### Releasing
 
-Run `just bump`, `just bump-minor`, or `just bump-major` on `sandbox` to prepare
-a signed candidate. After `CI OK` on `sandbox`, fast-forward `develop` to that SHA
+Record release notes under `## Unreleased` in `CHANGELOG.md`. Run `just bump`,
+`just bump-minor`, or `just bump-major` on a clean `sandbox` to date the notes
+and prepare a signed candidate. Push that commit. After `CI OK` on `sandbox`, fast-forward `develop` to that SHA
 and wait for its own `CI OK`. Run `just release` when ready to publish. It follows
 the exact Release run and fast-forwards `main` after publication succeeds.
 

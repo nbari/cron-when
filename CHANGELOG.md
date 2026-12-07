@@ -2,14 +2,16 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**From 0.5.20 on, the notes for each version are on its
-[GitHub release](https://github.com/nbari/cron-when/releases)**: the release workflow
-writes them from the commit subjects since the previous release, so they need no hand
-editing and always match what shipped (see [RELEASING.md](RELEASING.md)). The changes in
-0.5.1 to 0.5.19 are in the commit history
-([0.5.0...0.5.19](https://github.com/nbari/cron-when/compare/0.5.0...0.5.19)). This file
-keeps the history up to 0.5.0, and 0.6.0 because it replaced the date library, in the
-[Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
+Record changes under `## Unreleased`. Each version bump dates that section, and
+the GitHub release uses it for its notes. Earlier notes from 0.5.20 onward
+remain on [GitHub Releases](https://github.com/nbari/cron-when/releases).
+Changes from 0.5.1 to 0.5.19 are in the
+[commit history](https://github.com/nbari/cron-when/compare/0.5.0...0.5.19).
+
+## Unreleased
+
+### Changed
+- Version bumps prepare the dated changelog in an isolated worktree. GitHub releases use the same notes.
 
 ## [0.6.0] - 2026-11-25
 

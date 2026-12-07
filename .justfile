@@ -7,8 +7,14 @@ default:
 
 import '.justfiles/release.just'
 
+export RELEASE_BUMP_FILES := "CHANGELOG.md"
+
+_release-bump-metadata version:
+    @bash .github/scripts/changelog.sh release {{quote(version)}}
+
 # Fast local test suite (no containers or cross-compilation)
 test: clippy fmt-check unit-test
+  bash scripts/test-release-bump.sh
   @echo "✅ Local tests passed!"
 
 # Full test suite, including the MUSL/container integration test

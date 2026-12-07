@@ -11,24 +11,23 @@ Authenticate `gh` for the release repository and configure a Git signing key
 that GitHub recognizes. The `origin` fetch and push URLs must identify that same
 GitHub.com repository.
 
-1. Make the bump the last commit on `sandbox` when preparing a new version.
+1. Commit your changes on `sandbox`, including release notes under
+   `## Unreleased` in `CHANGELOG.md`. From the clean branch, choose a bump
+   and push the signed candidate when it succeeds.
 
    ```sh
    git switch sandbox
-   just bump                 # patch
-   # just bump-minor         # minor
-   # just bump-major         # major
-   candidate=$(git rev-parse HEAD)
-   git push origin "$candidate:refs/heads/sandbox"
+   # Substitute bump-minor or bump-major for a minor or major release.
+   just bump && candidate=$(git rev-parse HEAD) && git push origin "$candidate:refs/heads/sandbox"
    ```
 
-   The bump first runs `just test` (Clippy, formatting checks, and unit tests)
-   to verify the starting checkout. `cargo set-version` advances the release
-   version, which the recipe checks against the existing tags. `cargo update`
-   then resolves dependencies within the manifest's constraints and refreshes
-   `Cargo.lock`. A second `just test` checks the updated candidate before the
-   recipe commits the version files in one signed local commit. CI tests that
-   same dependency snapshot.
+   The bump runs `just test`, then prepares the new version in a temporary
+   Git worktree. It checks the version against the latest stable tag, runs
+   `cargo update`, and changes `## Unreleased` to `## [X.Y.Z] - YYYY-MM-DD`
+   using the UTC date. When there are no pending notes, it adds a dependency
+   update entry. After a second `just test` passes, the recipe creates a signed
+   local commit containing `Cargo.toml`, `Cargo.lock`, and `CHANGELOG.md` and
+   fast-forwards `sandbox` to it. A failed candidate leaves your checkout intact.
 
 2. Wait for Test & Build's **CI OK** on that `sandbox` SHA. Fast-forward
    `develop` to it.
@@ -56,7 +55,7 @@ GitHub.com repository.
 
 ```mermaid
 flowchart TD
-    S["Prepare the candidate on sandbox<br/>Check, bump, update dependencies, and check again<br/>Push the signed commit and wait for CI OK"]
+    S["Prepare the candidate on sandbox<br/>Test, bump, date the changelog, and test again<br/>Push the signed commit and wait for CI OK"]
     D["Qualify the same SHA on develop<br/>Fast-forward develop and wait for CI OK"]
     R["Publish with just release<br/>Build and verify the draft<br/>Publish the release, creating the tag at that SHA<br/>Publish or verify the crate and image"]
     M["Promote the released SHA to main<br/>Recheck develop CI and fast-forward main"]
@@ -69,7 +68,9 @@ flowchart TD
 
 The [Release workflow](.github/workflows/release.yml) builds the archives, Linux
 packages, and crate using one resolved Rust version. It checks the file set,
-writes `SHA256SUMS`, and attests the build. Before publishing the draft it
+writes `SHA256SUMS`, and attests the build. It takes the release notes from
+the matching version in `CHANGELOG.md` and stops if the notes are missing.
+Before publishing the draft it
 checks the uploaded asset digests, the latest stable tag, and the crates.io
 checksum if the version already exists there. It verifies the public tag and
 downloaded files, then publishes or verifies the crate on crates.io and the
@@ -224,17 +225,23 @@ The bump accepts named working branches and reserves `main` and `develop` by
 default. To deliberately bump on `develop` in another project, export
 `RELEASE_BUMP_BRANCH := "develop"` from its Justfile. `main` is always reserved.
 
-For generated version metadata, export `RELEASE_BUMP_FILES` as a newline-separated
-list of tracked files relative to the Cargo workspace. Define a
-`_release-bump-metadata version` recipe that updates those files. This example
-writes the version to a tracked `docs/version.txt`.
+For changelog-aware bumps, copy [the changelog helper](.github/scripts/changelog.sh)
+and the following wiring into the Cargo workspace. Track a `CHANGELOG.md` with
+`## Unreleased` as its first section when there are pending changes. Run the
+helper from the directory containing that file. If the workspace is in a
+subdirectory, set the release notes step’s working directory accordingly.
 
 ```just
-export RELEASE_BUMP_FILES := "docs/version.txt"
+export RELEASE_BUMP_FILES := "CHANGELOG.md"
 
 _release-bump-metadata version:
-    @printf '%s\n' {{quote(version)}} > docs/version.txt
+    @bash .github/scripts/changelog.sh release {{quote(version)}}
 ```
+
+The release workflow runs `bash .github/scripts/changelog.sh notes "$VERSION"`
+to extract the same entry. For other generated metadata, list each additional
+tracked path on its own line in `RELEASE_BUMP_FILES`, relative to the Cargo
+workspace, and update those files in the same hook.
 
 Copy the [diagram assets](.github/diagrams/releasing) with this guide. When editing
 a diagram, update both versions and render its SVG from the D2 source. For
