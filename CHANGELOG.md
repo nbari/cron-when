@@ -13,6 +13,9 @@ Changes from 0.5.1 to 0.5.19 are in the
 ### Changed
 - The release flow no longer needs a `CHANGELOG.md` in a project that adopts it. Without the file, a version bump changes the manifest and the lockfile alone, and the GitHub release notes are the commit subjects.
 
+### Fixed
+- `just release` no longer stops with "HTTP 404" when the run it has just dispatched cannot be read yet. Run again, it follows a Release run that is under way for the commit, or only moves `main` when one already succeeded, instead of dispatching another.
+
 ## [0.6.3] - 2026-12-07
 
 ### Changed

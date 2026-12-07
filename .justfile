@@ -18,6 +18,7 @@ _release-bump-metadata version:
 # Fast local test suite (no containers or cross-compilation)
 test: clippy fmt-check unit-test
   bash scripts/test-release-bump.sh
+  bash scripts/test-release-develop.sh
   @echo "✅ Local tests passed!"
 
 # Full test suite, including the MUSL/container integration test
