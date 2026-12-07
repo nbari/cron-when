@@ -226,22 +226,26 @@ default. To deliberately bump on `develop` in another project, export
 `RELEASE_BUMP_BRANCH := "develop"` from its Justfile. `main` is always reserved.
 
 For changelog-aware bumps, copy [the changelog helper](.github/scripts/changelog.sh)
-and the following wiring into the Cargo workspace. Track a `CHANGELOG.md` with
-`## Unreleased` as its first section when there are pending changes. Run the
-helper from the directory containing that file. If the workspace is in a
-subdirectory, set the release notes step’s working directory accordingly.
+and the following wiring into the Cargo workspace. Run the helper from the
+directory containing `CHANGELOG.md`. If the workspace is in a subdirectory, set
+the release notes step’s working directory accordingly.
 
 ```just
-export RELEASE_BUMP_FILES := "CHANGELOG.md"
+export RELEASE_BUMP_FILES := `git ls-tree --name-only HEAD -- CHANGELOG.md 2>/dev/null || true`
 
 _release-bump-metadata version:
     @bash .github/scripts/changelog.sh release {{quote(version)}}
 ```
 
-The release workflow runs `bash .github/scripts/changelog.sh notes "$VERSION"`
-to extract the same entry. For other generated metadata, list each additional
-tracked path on its own line in `RELEASE_BUMP_FILES`, relative to the Cargo
-workspace, and update those files in the same hook.
+The changelog is optional. Without a `CHANGELOG.md`, the bump commits the
+manifest and the lockfile alone, and the release notes are the commit subjects
+since the previous version. To start keeping one, track a `CHANGELOG.md` with
+`## Unreleased` as its first section when there are pending changes; nothing
+else has to change. From then on the release workflow runs
+`bash .github/scripts/changelog.sh notes "$VERSION"` to extract the entry the
+bump dated, and stops if it is missing. For other generated metadata, list each
+additional tracked path on its own line in `RELEASE_BUMP_FILES`, relative to
+the Cargo workspace, and update those files in the same hook.
 
 Copy the [diagram assets](.github/diagrams/releasing) with this guide. When editing
 a diagram, update both versions and render its SVG from the D2 source. For

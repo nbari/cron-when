@@ -7,7 +7,10 @@ default:
 
 import '.justfiles/release.just'
 
-export RELEASE_BUMP_FILES := "CHANGELOG.md"
+# A version bump dates CHANGELOG.md when the project keeps one (the file is in
+# the commit being bumped); without it the bump changes the manifest and the
+# lockfile alone.
+export RELEASE_BUMP_FILES := `git ls-tree --name-only HEAD -- CHANGELOG.md 2>/dev/null || true`
 
 _release-bump-metadata version:
     @bash .github/scripts/changelog.sh release {{quote(version)}}

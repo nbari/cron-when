@@ -8,6 +8,11 @@ remain on [GitHub Releases](https://github.com/nbari/cron-when/releases).
 Changes from 0.5.1 to 0.5.19 are in the
 [commit history](https://github.com/nbari/cron-when/compare/0.5.0...0.5.19).
 
+## Unreleased
+
+### Changed
+- The release flow no longer needs a `CHANGELOG.md` in a project that adopts it. Without the file, a version bump changes the manifest and the lockfile alone, and the GitHub release notes are the commit subjects.
+
 ## [0.6.3] - 2026-12-07
 
 ### Changed

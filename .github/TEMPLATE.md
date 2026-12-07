@@ -50,7 +50,7 @@ cp -r .justfiles /path/to/new-project/
 cp .sops.yaml.example /path/to/new-project/
 ```
 
-Track the adopting project’s own `CHANGELOG.md`. See the [changelog hook and release setup](../RELEASING.md#adopting-this-flow-in-another-project).
+Track the adopting project’s own `CHANGELOG.md`, or leave it out until the project keeps one: without the file the bump and the release notes go by the commits alone. See the [changelog hook and release setup](../RELEASING.md#adopting-this-flow-in-another-project).
 
 Update these project-specific values after copying:
 
