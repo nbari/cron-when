@@ -42,11 +42,11 @@ GitHub.com repository.
 
 3. Wait for **CI OK** on the `develop` push. When you are ready to publish, run
    `just release`. It captures the remote `develop` SHA, checks the gate, and
-   follows the workflow run returned by GitHub until that run reports its
-   result. If GitHub already lists a Release run for that SHA that succeeded
-   or is under way, it uses that one instead of dispatching another. Optional
-   coverage can finish independently. After the Release run succeeds, the recipe checks the gate
-   again and fast-forwards `main` to the released SHA.
+   checks for a Release run for that SHA. It reuses a successful run,
+   follows an active run, or retries the failed jobs of an existing run
+   once. It dispatches a new run when there is no applicable run or version
+   tag. Optional coverage can finish independently. After Release succeeds,
+   the recipe checks the gate again and fast-forwards `main` to that SHA.
 
 ![Release overview from a signed sandbox candidate to the tested SHA on main](.github/diagrams/releasing/overview.svg)
 
@@ -135,7 +135,7 @@ flowchart TD
     F -->|CI or guard| C["Inspect CI or the guard<br/>for the candidate SHA"]
     F -->|Release job| N{"Need a new commit?"}
     F -->|Release succeeded| V["Run just release again<br/>It checks the Release run and develop CI"]
-    N -->|No| R["Fix the cause and rerun<br/>failed jobs on the original run"]
+    N -->|No| R["Fix the cause, then run just release again<br/>It retries failed jobs on the original run"]
     N -->|Yes| T{"Version tagged?"}
     T -->|Untagged| K["Fix on sandbox<br/>Keep the version if still eligible"]
     T -->|Tagged| B["Fix on sandbox<br/>Bump as the last commit"]
@@ -149,22 +149,22 @@ flowchart TD
 - **CI or guard refused the release.** Check the workflow link and the SHA.
   Rerun failed CI jobs on the same push run for a transient failure. A source
   fix goes through `sandbox` and a fresh CI run.
-- **The failure can be fixed on the same commit.** For a transient failure or
-  a publishing settings fix, choose **Re-run failed jobs** on the original
-  Release run. The retry uses the same SHA. It can replace its own incomplete
-  draft before tagging or finish verifying and publishing after tagging.
+- **The failure can be fixed on the same commit.** After a transient failure
+  or a publishing settings fix, run `just release` again. It tries the
+  original run's failed jobs once and waits for the new attempt. The same
+  run can replace its own incomplete draft before tagging or finish
+  verifying and publishing after tagging. For a published version, the
+  recipe uses the publishing run recorded in the release notes. If it
+  cannot match that run to the same commit, check the original run in GitHub.
 - **The CLI exited or the push to `main` failed.** Run `just release` again.
   It works on the current remote `develop`. When a Release run for that commit
   already succeeded, it only checks `develop`'s **CI OK** and fast-forwards
-  `main`. When one is under way, it follows it. It dispatches only when GitHub
-  lists neither. A run dispatched seconds earlier may not be listed yet: a
-  second run is then dispatched, the workflow lets one run at a time, and the
-  guard of a later one refuses the version an earlier one tagged, so at most
-  one publishes; running `just release` once more finishes. When the release was
-  published but its run failed afterwards, the command dispatches nothing and
-  points to the run whose failed jobs to rerun. To finish by hand instead, verify that the
-  run succeeded, including after a retry, that its SHA matches the published
-  tag and that `develop`'s **CI OK** passed for that SHA. Then run
+  `main`. When one is under way, it follows it. Since listing and dispatch
+  are separate requests, two overlapping calls can dispatch two runs before
+  GitHub lists the first. The workflow runs them in sequence, and the release
+  guard refuses a version an earlier run already tagged. To finish by hand,
+  verify that the run succeeded, that its SHA matches the published tag, and
+  that `develop`'s **CI OK** passed for that SHA. Then run
   `git push origin <released-sha>:refs/heads/main`.
 - **CI fails after `main` advances.** The GitHub release, crates.io package,
   and GHCR image remain available at the released version. Rerun failed jobs
@@ -220,9 +220,12 @@ gh attestation verify "oci://$image@sha256:<index-digest>" --repo "$repo" \
 2. For the full release, copy the [Release workflow](.github/workflows/release.yml),
    its [local actions](.github/actions), the release helpers under
    [`.github/scripts`](.github/scripts), and the `release` entry in
-   [`.justfile`](.justfile). Keep the build matrix and its expected file list
-   aligned. The CI helper expects the `CI OK` job in a `build.yml` push to
-   `develop`. Use the package and publish jobs that match your destinations.
+   [`.justfile`](.justfile). Copy [the recovery tests](scripts/test-release-develop.sh)
+   as well. The recipe matches existing runs by branch and commit, then uses
+   the release-run marker written by the publishing helper to identify the
+   owner of a published release. Keep the build matrix and its expected
+   file list aligned. The CI helper expects the `CI OK` job in a `build.yml`
+   push to `develop`. Use the package and publish jobs that match your destinations.
    Adapt the artifact list and packaging metadata using the
    [workflow template](.github/TEMPLATE.md).
 3. Apply the [repository settings](#settings) and put `release.yml` on the
